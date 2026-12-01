@@ -12,7 +12,7 @@
   --bg:#0b0c0f; --view-bg:#07080a; --panel:#14161b; --panel-2:#1b1e25; --line:#2a2e37;
   --ink:#e9e6df; --ink-dim:#9a9a96; --ink-faint:#6b6d70; --accent:#f2b544; --accent-ink:#1a1408;
   --stick-ring:rgba(233,230,223,.28); --stick-fill:rgba(233,230,223,.06); --knob:#e9e6df; --knob-ink:#14161b;
-  --hud-bg:rgba(10,11,14,.55); --card:#171a20f2; --ok:#7fd18b; --warn:#f2b544; --bad:#ff7a6b; --strip:#20242c; --strip-tick:#4d5566;
+  --hud-bg:rgba(10,11,14,.55); --card:#171a20f2; --ok:#7fd18b; --warn:#f2b544; --bad:#ff7a6b;
   --marker:#f2b544; --course:#4fc3f7;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --gut-l: max(16px, env(safe-area-inset-left, 0px)); --gut-r: max(16px, env(safe-area-inset-right, 0px));
@@ -72,9 +72,6 @@ button{font:inherit;color:inherit;-webkit-user-select:none;user-select:none;touc
 #card .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:9px}
 /* controller panel */
 #panel{position:relative;background:var(--panel);border-top:1px solid var(--line);touch-action:none;display:flex;flex-direction:column;overflow:hidden}
-#strip{position:relative;flex:0 0 30px;margin:6px var(--gut-r) 0 var(--gut-l);border-radius:8px;background:var(--strip);overflow:hidden;touch-action:none;cursor:ew-resize}
-#stripTicks{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
-#stripLbl{position:absolute;inset:0;display:grid;place-items:center;font-size:10.5px;color:var(--ink-dim);pointer-events:none;letter-spacing:.04em}
 #prow{position:relative;flex:1 1 auto;display:flex;min-height:0}
 #zone{position:relative;flex:1 1 auto;touch-action:none;cursor:crosshair;margin-left:env(safe-area-inset-left,0px)}
 #zoneHint{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink-faint);font-size:12px;pointer-events:none;text-align:center;padding:0 10px}
@@ -87,7 +84,6 @@ button{font:inherit;color:inherit;-webkit-user-select:none;user-select:none;touc
 #bcol{flex:0 0 auto;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;padding:0 4px}
 #resetBtn{width:130px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);font-size:12px;font-weight:600;cursor:pointer;padding:0}
 #resetBtn:active{background:var(--ink);color:var(--panel)}
-#prompt{width:130px;padding:3px 2px;border:1px solid var(--warn);border-radius:9px;background:transparent;text-align:center;font-size:10.5px;line-height:1.25;color:var(--warn);cursor:pointer}
 /* settings sheet */
 #sheet{position:absolute;left:0;right:0;bottom:0;max-height:78%;background:var(--panel);border-top:1px solid var(--line);border-radius:16px 16px 0 0;
   padding:10px var(--gut-r) calc(14px + env(safe-area-inset-bottom,0px)) var(--gut-l);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
@@ -133,7 +129,7 @@ button{font:inherit;color:inherit;-webkit-user-select:none;user-select:none;touc
     <div class="hud" id="hud">
       <div class="blk" id="hudL"><b id="hSpd">0.00 m/s</b> <span id="hMph">0.0 mph</span><br><span id="hDistLbl">to head pin</span> <b id="hDist">23.86 m</b></div>
       <div class="right">
-        <div class="blk" id="hudR"><span id="hAim"><span id="hAimLbl">aim</span> <b id="hPsi">+0.0°</b><br></span><b id="hBall">Ball 1</b> <span id="hSrc">· Strip</span></div>
+        <div class="blk" id="hudR"><span id="hAim">up <b id="hPsi">+0.0°</b><br></span><b id="hBall">Ball 1</b></div>
         <button class="iconbtn" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/></svg></button>
       </div>
     </div>
@@ -143,10 +139,9 @@ button{font:inherit;color:inherit;-webkit-user-select:none;user-select:none;touc
     <div id="card" hidden></div>
   </div>
   <div id="panel">
-    <div id="strip" hidden><canvas id="stripTicks"></canvas><div id="stripLbl">◀ drag to turn the controller ▶</div></div>
     <div id="prow">
       <div id="zone"><div id="zoneHint">Main stick: push to drive</div></div>
-      <div id="bcol"><button id="lockBtn" class="on" aria-label="Lock toggle button">LOCK</button><button id="resetBtn" aria-label="Reset this ball">Reset</button><button id="prompt" hidden>Tap to enable motion</button></div>
+      <div id="bcol"><button id="lockBtn" aria-label="Lock toggle button">LOCK</button><button id="resetBtn" aria-label="Reset this ball">Reset</button></div>
       <div id="zone2"><div id="zone2Hint">Precision stick: small aims ◀ ▶<br>thumb down = Hold trigger</div></div>
     </div>
   </div>
@@ -155,25 +150,23 @@ button{font:inherit;color:inherit;-webkit-user-select:none;user-select:none;touc
   <div id="sheet" hidden>
     <h3>Settings <button class="pill" id="sheetClose">Done</button></h3>
     <div class="set"><label>Floor<small>the bowling lane, or an open floor to drive around on</small></label><div class="seg" data-k="place"><button data-v="lane">Lane</button><button data-v="free">Free play</button></div></div>
-    <div class="set" id="ctrlRow"><label>Controls<small>New: the stick’s “up” is away from you, set as each push starts. Old: “up” is where the controller points</small></label><div class="seg" data-k="ctrl"><button data-v="away">New</button><button data-v="point">Old</button></div></div>
     <div class="set"><label>Precision stick range<small>how far full left or right moves the aim (back to nothing when you let go)</small></label><div class="num" data-k="fineRange" data-min="1" data-max="15" data-step="1"><button data-d="-1">−</button><output></output><button data-d="1">+</button></div></div>
     <div class="set"><label>Sensing<small>the ball's knowledge of the controller</small></label><div class="seg" data-k="sensing"><button data-v="ideal">Ideal</button><button data-v="designed">As designed</button></div></div>
     <div class="set laneOnly"><label>Start board<small>1-39, counted from the right; 20 = centre</small></label><div class="num" data-k="board" data-min="1" data-max="39" data-step="1"><button data-d="-1">−</button><output></output><button data-d="1">+</button></div></div>
     <div class="set laneOnly"><label>Ball start<small>metres before the foul line</small></label><div class="num" data-k="ballStart" data-min="1.5" data-max="3.6" data-step="0.1"><button data-d="-1">−</button><output></output><button data-d="1">+</button></div></div>
     <div class="set laneOnly"><label>Walk up with the ball<small>you follow it to the foul line; “+ zoom” also closes the view in on the ball and pins</small></label><div class="seg" data-k="walk"><button data-v="zoom">+ zoom</button><button data-v="walk">Walk only</button></div></div>
-    <div class="set" id="markerRow"><label><span id="markerLbl">Pointing marker</span><small id="markerNote">where the controller points while the Lock toggle button is off: the amber arrow</small></label><div class="seg" data-k="marker"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
+    <div class="set" id="markerRow"><label>“Up” marker<small>which way the stick’s “up” now is: the amber arrow</small></label><div class="seg" data-k="marker"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
     <div class="set" id="courseRow"><label>Course arrow<small>where the ball is being sent: the blue arrow</small></label><div class="seg" data-k="course"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
     <div class="set" id="padRow"><label>Controller<small id="padNote">none connected</small><small id="padLive" class="mono"></small></label><button class="pill" id="padSetupBtn">Setup…</button></div>
     <div class="set padSet"><label>Touch panel<small>while a controller is connected</small></label><div class="seg" data-k="padPanel"><button data-v="hide">Hide</button><button data-v="show">Show</button></div></div>
     <div class="set padAdv"><label>Main stick left–right</label><div class="num" data-k="padX" data-min="0" data-max="9" data-step="1"><button data-d="-1">−</button><output></output><button data-d="1">+</button></div></div>
     <div class="set padAdv"><label>Main stick forward–back</label><div class="num" data-k="padY" data-min="0" data-max="9" data-step="1"><button data-d="-1">−</button><output></output><button data-d="1">+</button></div></div>
     <div class="set padAdv"><label>Flip the Main stick<small>L–R flips the Precision stick too</small></label><div class="seg" data-k="padFlip"><button data-v="none">No</button><button data-v="x">L–R</button><button data-v="y">F–B</button><button data-v="both">Both</button></div></div>
-    <div class="set padAdv"><label>Turn<small>the controller's own turn: the heading ÷ 180°, + = turned right; none = it has no gyro</small></label><div class="num" data-k="padTurnAx" data-min="-1" data-max="9" data-step="1"><button data-d="-1">−</button><output></output><button data-d="1">+</button></div></div>
     <div class="set padAdv"><label>Stop button<small>brakes while held; on the result card, the next ball</small></label><div class="num" data-k="padStop" data-min="-1" data-max="15" data-step="1"><button data-d="-1">−</button><output></output><button data-d="1">+</button></div></div>
     <div class="set padAdv"><label>Hold trigger<small>held, it holds the Main stick as it is</small></label><div class="num" data-k="padTrig" data-min="-1" data-max="15" data-step="1"><button data-d="-1">−</button><output></output><button data-d="1">+</button></div></div>
-    <div class="set padAdv"><label>Lock toggle button<small id="padLockNote">on: only the sticks steer; off: turning the controller aims too</small></label><div class="num" data-k="padLock" data-min="-1" data-max="15" data-step="1"><button data-d="-1">−</button><output></output><button data-d="1">+</button></div></div>
+    <div class="set padAdv"><label>Lock toggle button<small>on: “up” stays from push to push; off: each push takes a fresh one</small></label><div class="num" data-k="padLock" data-min="-1" data-max="15" data-step="1"><button data-d="-1">−</button><output></output><button data-d="1">+</button></div></div>
     <div class="set padAdv"><label>Precision stick left–right<small>auto: the right stick (a standard gamepad's, or the RC Bowling controller's axis 4)</small></label><div class="num" data-k="padFineX" data-min="-1" data-max="9" data-step="1"><button data-d="-1">−</button><output></output><button data-d="1">+</button></div></div>
-    <div class="set padAdv"><label>Reset<small>the ball back at its start, pointing straight</small></label><div class="num" data-k="padReset" data-min="-1" data-max="15" data-step="1"><button data-d="-1">−</button><output></output><button data-d="1">+</button></div></div>
+    <div class="set padAdv"><label>Reset<small>the ball back at its start</small></label><div class="num" data-k="padReset" data-min="-1" data-max="15" data-step="1"><button data-d="-1">−</button><output></output><button data-d="1">+</button></div></div>
     <div class="set padAdv"><label>Next ball<small>on the result card</small></label><div class="num" data-k="padNext" data-min="-1" data-max="15" data-step="1"><button data-d="-1">−</button><output></output><button data-d="1">+</button></div></div>
     <div class="set"><label>Shot log<small id="logCount">0 balls kept</small></label><div style="display:flex;gap:6px"><button class="pill" id="copyLog">Copy shot log</button><button class="pill" id="clearLog">Clear…</button></div></div>
     <div class="set" id="clearAsk" hidden><label>Clear all kept balls?</label><div style="display:flex;gap:6px"><button class="pill" id="clearNo">Keep</button><button class="pill primary" id="clearYes">Clear</button></div></div>
@@ -424,7 +417,7 @@ function buildWorld(canvas) {
   W.pins = PIN_SPOTS.map(() => { const outer = new THREE.Group(), m = makePinMesh(false); m.position.y = -DIM.pinCG; outer.add(m); hall.add(outer); return outer; });
   buildFree(scene);
   W.nearRing = new THREE.Mesh(new THREE.RingGeometry(DIM.nearR - 0.015, DIM.nearR, 72), new THREE.MeshBasicMaterial({ color: 0xf2b544, transparent: true, opacity: 0.5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
-  W.nearRing.rotation.x = -Math.PI / 2; W.nearRing.visible = false; scene.add(W.nearRing);
+  W.nearRing.rotation.x = -Math.PI / 2; scene.add(W.nearRing);
   return W;
 }
 function buildFree(scene) {
@@ -563,8 +556,8 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
 };
-const DEFAULTS = { ctrl: "away", place: "lane", sensing: "ideal", board: 20, marker: "on", course: "on", ballStart: 1.5, walk: "zoom", fineRange: 5, v: 2,
-  padPanel: "hide", padX: 0, padY: 1, padFlip: "none", padTurnAx: 2, padFineX: -1, padStop: 0, padLock: 1, padReset: 3, padNext: 4, padTrig: 6 };
+const DEFAULTS = { place: "lane", sensing: "ideal", board: 20, marker: "on", course: "on", ballStart: 1.5, walk: "zoom", fineRange: 5, v: 2,
+  padPanel: "hide", padX: 0, padY: 1, padFlip: "none", padFineX: -1, padStop: 0, padLock: 1, padReset: 3, padNext: 4, padTrig: 6 };
 const STORED = store.get("rcbowl.settings", {}); if (STORED.v !== 2) { if (STORED.ballStart === 3.5) delete STORED.ballStart; STORED.v = 2; }
 if (STORED.walk === "on" || STORED.walk === "off") delete STORED.walk;
 const DEAD_KEYS = Object.keys(STORED).filter((k) => !(k in DEFAULTS)); for (const k of DEAD_KEYS) delete STORED[k];
@@ -572,16 +565,12 @@ const S = Object.assign({}, DEFAULTS, STORED);
 const saveSettings = () => store.set("rcbowl.settings", S);
 if (DEAD_KEYS.length) saveSettings();
 const RING_R = 56, DEAD = 0.08;
-const CTL = { mode: "strip", heading: 0, lastRaw: null, ref: 0, strip: 0, askedAt: 0, got: false, gotAt: 0, perm: null,
-  stickId: null, dead: false, defl: 0, theta: 0, bx: 0, by: 0, lock: true, lockPsi: 0, grip: false, gripTheta: 0, gripDefl: 0, trig: {}, px: 0, py: 0 };
+const CTL = { stickId: null, dead: false, defl: 0, theta: 0, bx: 0, by: 0, lock: false, grip: false, gripTheta: 0, gripDefl: 0, trig: {}, px: 0, py: 0 };
 const FINE = { id: null, bx: 0, by: 0, v: 0 };
-function psiC() { if (padTurnOn()) return wrap180(PAD.heading - PAD.ref); return CTL.mode === "motion" ? wrap180(CTL.heading - CTL.ref) : CTL.strip; }
-const lockOn = () => CTL.lock;
 const AWAY = { psi: 0, err: 0, on: false, tOff: -1e9 }, AWAY_GRACE = 0.25;
 const isFree = () => S.place === "free";
-const newCtl = () => isFree() || S.ctrl === "away";
 function eyeTo() { const p = G.p, ds = ballS(p) - G.eyeS, dx = p.y - G.eyeX; return { d: Math.hypot(ds, dx), deg: Math.atan2(dx, ds) * 180 / Math.PI }; }
-function awayInit() { const e = eyeTo(); AWAY.psi = e.d >= 0.2 ? e.deg : G.eyeYaw; AWAY.err = newCtl() ? sensAt(e.d) : 0; AWAY.on = false; AWAY.tOff = -1e9; }
+function awayInit() { const e = eyeTo(); AWAY.psi = e.d >= 0.2 ? e.deg : G.eyeYaw; AWAY.err = sensAt(e.d); AWAY.on = false; AWAY.tOff = -1e9; }
 function awayTake() {
   const e = eyeTo(); if (e.d < DIM.nearR) return;
   AWAY.psi = e.deg; AWAY.err = sensAt(e.d);
@@ -614,17 +603,15 @@ function gripDrop() {
 let stickKill = () => {};
 let stickDraw = () => {};
 function applyGrip() { $("ring").classList.toggle("held", gripOn()); if (!gripOn()) stickDraw(); }
-function psiSteer() { return lockOn() ? CTL.lockPsi : psiC(); }
-function framePsi() { return newCtl() ? AWAY.psi : psiSteer(); }
 function fineDeg() { return FINE.v * S.fineRange; }
-function courseNow() { return framePsi() + (pushing() && !PAD.stop ? stickTheta() : 0) + fineDeg(); }
+function courseNow() { return AWAY.psi + (pushing() && !PAD.stop ? stickTheta() : 0) + fineDeg(); }
 function drawCourse() {
-  if (newCtl()) { const mk = $("marker"); if (!mk.hidden) mk.style.transform = `rotate(${(AWAY.psi - G.eyeYaw).toFixed(2)}deg)`; }
+  { const mk = $("marker"); if (!mk.hidden) mk.style.transform = `rotate(${(AWAY.psi - G.eyeYaw).toFixed(2)}deg)`; }
   const el = $("course"), show = S.course === "on" && !!G.p && (G.phase === "ready" || G.phase === "rolling");
   if (el.hidden === show) el.hidden = !show;
   if (show) { const c = courseNow() - G.eyeYaw; if (!(Math.abs(c - el._c) < 0.05)) { el.style.transform = `rotate(${c.toFixed(2)}deg)`; el._c = c; } }
 }
-const PAD = { connected: false, id: "", mapping: "", axes: [], buttons: [], heading: 0, lastRaw: null, ref: 0, prev: [], stop: false, needCentre: false,
+const PAD = { connected: false, id: "", mapping: "", axes: [], buttons: [], prev: [], stop: false, needCentre: false,
   setup: false, lastInfo: 0, broken: false, x: 0, y: 0 };
 const PAD_DEAD = 0.12;
 const RCB = { axes: ["Main stick left–right", "Main stick forward–back", "turn", "Precision stick left–right", "Precision stick forward–back", "left trigger", "right trigger"],
@@ -633,7 +620,6 @@ function rcbOn() { return PAD.connected && /RC Bowling/i.test(PAD.id) && PAD.map
 function rcbKey(i) { return RCB.keys[i] || "nothing on this controller"; }
 function rcbPaint() { const n = rcbOn(); if (n !== !!PAD.named) { PAD.named = n; paintNums(); padInfo(true); } }
 function padFineAx() { if (!PAD.connected) return -1; if (S.padFineX >= 0) return S.padFineX; if (PAD.mapping === "standard") return 2; return /RC Bowling/i.test(PAD.id) && PAD.axes.length >= 4 ? 3 : -1; }
-function padTurnOn() { return PAD.connected && S.padTurnAx >= 0 && S.padTurnAx !== padFineAx(); }
 function pollPad() {
   if (PAD.broken || !navigator.getGamepads) return;
   let list; try { list = navigator.getGamepads(); } catch (e) { PAD.broken = true; return; }
@@ -644,9 +630,6 @@ function pollPad() {
   if (!PAD.connected || PAD.id !== gp.id) padFound(gp, btn);
   PAD.axes = Array.from(gp.axes || [], (v) => +v || 0); PAD.buttons = btn; rcbPaint();
   const ax = (i) => (i >= 0 && i < PAD.axes.length ? PAD.axes[i] : 0), bt = (i) => i >= 0 && !!PAD.buttons[i], press = (i) => bt(i) && !PAD.prev[i];
-  if (S.padTurnAx >= 0 && S.padTurnAx < PAD.axes.length) {
-    const h = ax(S.padTurnAx) * 180; if (PAD.lastRaw == null) { PAD.heading = h; PAD.ref = h; } else PAD.heading += wrap180(h - PAD.lastRaw); PAD.lastRaw = h;
-  }
   let x = ax(S.padX), y = ax(S.padY); if (S.padFlip === "x" || S.padFlip === "both") x = -x; if (S.padFlip === "y" || S.padFlip === "both") y = -y;
   PAD.x = x; PAD.y = y; const m = Math.min(1, Math.hypot(x, y));
   if (PAD.needCentre && m <= PAD_DEAD) PAD.needCentre = false;
@@ -663,11 +646,11 @@ function pollPad() {
   padHudDraw();
 }
 function padFound(gp, btn) {
-  PAD.connected = true; PAD.id = String(gp.id || "gamepad"); PAD.mapping = gp.mapping || ""; PAD.lastRaw = null; PAD.prev = btn.slice(); PAD.needCentre = true;
+  PAD.connected = true; PAD.id = String(gp.id || "gamepad"); PAD.mapping = gp.mapping || ""; PAD.prev = btn.slice(); PAD.needCentre = true;
   applyPad();
 }
 function padLost() {
-  PAD.connected = false; PAD.lastRaw = null; if (PAD.stop) stopUp(); trigSet("pad", false);
+  PAD.connected = false; if (PAD.stop) stopUp(); trigSet("pad", false);
   if (PAD.fineOwned && FINE.id == null) { FINE.v = 0; PAD.fineOwned = false; } PAD.fx = 0;
   if (CTL.stickId == null) CTL.defl = 0;
   applyPad(); rcbPaint();
@@ -675,7 +658,7 @@ function padLost() {
 function applyPad() {
   const on = PAD.connected, hide = on && S.padPanel === "hide", app = $("app");
   app.classList.toggle("tv", on); app.classList.toggle("nopanel", hide); $("panel").hidden = hide; $("padHud").hidden = !on;
-  turnUi(); resize(); padInfo(true);
+  lockUi(); resize(); padInfo(true);
 }
 function stopDown() { PAD.stop = true; if (G.log) { G.log.stop = G.log.stop || []; G.log.stop.push([+G.t.toFixed(2), null]); } }
 function stopUp() { PAD.stop = false; const s = G.log && G.log.stop; if (s && s.length && s[s.length - 1][1] == null) s[s.length - 1][1] = +G.t.toFixed(2); }
@@ -684,7 +667,7 @@ function padHudDraw() {
   const x = PAD.x, y = PAD.y, m = Math.hypot(x, y), k = m > 1 ? 1 / m : 1;
   dot.style.transform = `translate(${(x * k * R).toFixed(1)}px,${(y * k * R).toFixed(1)}px)`; ring.classList.toggle("live", CTL.defl > 0);
   $("pkStop").classList.toggle("on", PAD.stop); $("pkTrig").classList.toggle("on", gripOn());
-  $("pkLock").classList.toggle("on", lockOn());
+  $("pkLock").classList.toggle("on", CTL.lock);
   const fa = padFineAx(), r2 = $("padRing2"); r2.hidden = fa < 0;
   if (fa >= 0) { const d2 = $("padDot2"), R2 = Math.max(0, (r2.clientWidth - d2.clientWidth) / 2); d2.style.transform = `translate(${(clamp(PAD.fx || 0, -1, 1) * R2).toFixed(1)}px,0px)`; r2.classList.toggle("live", FINE.v !== 0); }
   padInfo(false);
@@ -695,66 +678,22 @@ function padInfo(force) {
   if (!PAD.connected) { note.textContent = PAD.broken ? "this page cannot read gamepads here" : "none connected: pair it with this computer by Bluetooth, then press one of its buttons"; live.textContent = ""; return; }
   note.textContent = `connected: ${PAD.id}${PAD.mapping === "standard" ? " (standard layout)" : ""}`;
   const sg = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2)}`, pr = PAD.buttons.map((b, i) => (b ? i + 1 : 0)).filter(Boolean).join(" ") || "none";
-  if (rcbOn()) { live.textContent = RCB.axes.map((n, i) => `axis ${i + 1}  ${sg(PAD.axes[i])}  ${n}${i === S.padTurnAx && padTurnOn() ? `  (${psiC() >= 0 ? "+" : "−"}${Math.abs(psiC()).toFixed(1)}°)` : ""}`).join("\n")
+  if (rcbOn()) { live.textContent = RCB.axes.map((n, i) => `axis ${i + 1}  ${sg(PAD.axes[i])}  ${n}`).join("\n")
     + `\npressed: ${PAD.buttons.map((b, i) => (b ? `${i + 1} ${rcbKey(i)}` : "")).filter(Boolean).join(", ") || "none"}`; return; }
-  live.textContent = `axes ${PAD.axes.map((v, i) => `${i + 1}:${sg(v)}`).join(" ")} · pressed ${pr}${padTurnOn() ? ` · turn ${psiC() >= 0 ? "+" : "−"}${Math.abs(psiC()).toFixed(1)}°` : ""}${padFineAx() >= 0 ? ` · precision: axis ${padFineAx() + 1}` : ""}`;
+  live.textContent = `axes ${PAD.axes.map((v, i) => `${i + 1}:${sg(v)}`).join(" ")} · pressed ${pr}${padFineAx() >= 0 ? ` · precision: axis ${padFineAx() + 1}` : ""}`;
 }
-function headingOf(a, b, g) {
-  const d = Math.PI / 180, cA = Math.cos(a * d), sA = Math.sin(a * d), cB = Math.cos(b * d), sB = Math.sin(b * d), cG = Math.cos(g * d), sG = Math.sin(g * d);
-  const tx = -cB * sA, ty = cA * cB, tz = sB;
-  const bx = -(cG * sA * sB + cA * sG), by = -(sA * sG - cA * cG * sB);
-  const elev = Math.abs(Math.asin(clamp(tz, -1, 1)) * 180 / Math.PI), wB = smooth(60, 80, elev);
-  const nt = Math.hypot(tx, ty) || 1e-9, nb = Math.hypot(bx, by) || 1e-9;
-  const vx = (1 - wB) * tx / nt + wB * bx / nb, vy = (1 - wB) * ty / nt + wB * by / nb;
-  return Math.atan2(vx, vy) * 180 / Math.PI;
-}
-function onOri(e) {
-  if (e.alpha == null || e.beta == null || e.gamma == null) return;
-  const h = headingOf(e.alpha, e.beta, e.gamma);
-  if (CTL.lastRaw == null) { CTL.heading = h; } else CTL.heading += wrap180(h - CTL.lastRaw);
-  CTL.lastRaw = h; CTL.gotAt = performance.now();
-  if (!CTL.got) { CTL.got = true; CTL.ref = CTL.heading; setMode("motion"); }
-}
-let oriListening = false;
-function listenMotion() {
-  if (!oriListening) { window.addEventListener("deviceorientation", onOri); oriListening = true; }
-  CTL.askedAt = performance.now();
-  setTimeout(() => { if (!CTL.got) setMode("strip"); }, 1550);
-}
-const motionAsks = () => { const DOE = window.DeviceOrientationEvent; return !!(DOE && typeof DOE.requestPermission === "function"); };
-function askMotion() {
-  if (motionAsks() && CTL.perm !== "granted") {
-    try {
-      window.DeviceOrientationEvent.requestPermission().then((st) => { CTL.perm = st; if (st === "granted") listenMotion(); turnUi(); }).catch(() => { turnUi(); });
-    } catch (e) { turnUi(); }
-  } else if (!CTL.got) listenMotion();
-}
-function setMode(m) { CTL.mode = m; turnUi(); }
-function turnUi() {
-  const nc = newCtl(), live = !nc && !CTL.lock, pt = padTurnOn();
-  $("lockBtn").classList.toggle("on", CTL.lock);
-  $("hAim").hidden = nc ? isFree() : !live; $("hAimLbl").textContent = nc ? "up" : "aim"; $("hSrc").hidden = !live;
-  $("hSrc").textContent = "· " + (pt ? "Controller" : CTL.mode === "motion" ? "Motion" : "Strip");
-  $("strip").hidden = !live || pt || CTL.mode !== "strip";
-  $("prompt").hidden = !live || pt || !motionAsks() || CTL.perm != null;
-  drawStrip(); updateHud(true);
-}
+function lockUi() { $("lockBtn").classList.toggle("on", CTL.lock); $("hAim").hidden = isFree(); updateHud(true); }
 function toggleLock() {
   const l = G.log && (G.log.lock = G.log.lock || []);
-  if (!CTL.lock) { CTL.lock = true; CTL.lockPsi = psiC(); if (l) l.push([+G.t.toFixed(2), null]); }
-  else {
-    CTL.lock = false; if (l && l.length && l[l.length - 1][1] == null) l[l.length - 1][1] = +G.t.toFixed(2);
-    if (!newCtl() && !padTurnOn() && !motionAsks() && !CTL.got) listenMotion();
-  }
-  turnUi();
+  if (!CTL.lock) { CTL.lock = true; if (l) l.push([+G.t.toFixed(2), null]); }
+  else { CTL.lock = false; if (l && l.length && l[l.length - 1][1] == null) l[l.length - 1][1] = +G.t.toFixed(2); }
+  lockUi();
 }
-function lockLift() { if (!newCtl() && !CTL.lock && !padTurnOn()) askMotion(); }
-function zeroTurn() { PAD.ref = PAD.heading; CTL.ref = CTL.heading; CTL.strip = 0; CTL.lockPsi = 0; }
-function bindBtn(el, fn, atOnce, lift) {
+function bindBtn(el, fn, atOnce) {
   const on = (t) => { const r = el.getBoundingClientRect(); return t.clientX >= r.left && t.clientX <= r.right && t.clientY >= r.top && t.clientY <= r.bottom; };
   if (atOnce) el.addEventListener("touchstart", (e) => { e.preventDefault(); fn(); }, { passive: false });
-  el.addEventListener("touchend", (e) => { e.preventDefault(); if (!atOnce && on(e.changedTouches[0])) fn(); if (lift) lift(); }, { passive: false });
-  el.addEventListener("click", (e) => { e.preventDefault(); fn(); if (lift) lift(); });
+  el.addEventListener("touchend", (e) => { e.preventDefault(); if (!atOnce && on(e.changedTouches[0])) fn(); }, { passive: false });
+  el.addEventListener("click", (e) => { e.preventDefault(); fn(); });
 }
 function bindFine() {
   const zone = $("zone2"), ring = $("ring2"), knob = $("knob2");
@@ -772,26 +711,6 @@ function bindFine() {
   zone.addEventListener("pointermove", (e) => { if (e.pointerId !== FINE.id) return; move(e.clientX, e.clientY); });
   const end = (e) => { if (e.pointerId !== FINE.id) return; FINE.id = null; FINE.v = 0; knob.classList.add("home"); setKnob(0, 0); ring.classList.remove("on"); trigSet("fine", false); };
   zone.addEventListener("pointerup", end); zone.addEventListener("pointercancel", end); zone.addEventListener("lostpointercapture", end);
-}
-const STRIP_PX = 12; let stripDrag = null;
-function drawStrip() {
-  const c = $("stripTicks"), el = $("strip"); if (el.hidden) return; const dpr = Math.min(window.devicePixelRatio || 1, 3);
-  const w = el.clientWidth, h = el.clientHeight; if (!w) return; if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
-  const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-  const cs = getComputedStyle(document.documentElement); g.strokeStyle = cs.getPropertyValue("--strip-tick").trim() || "#3a404c"; g.lineWidth = 1;
-  const off = -CTL.strip * STRIP_PX, x0 = w / 2 + off;
-  for (let d = -180; d <= 180; d++) { const x = x0 + d * STRIP_PX; if (x < -2 || x > w + 2) continue; const big = d % 5 === 0; g.beginPath(); g.moveTo(x + 0.5, big ? 4 : 10); g.lineTo(x + 0.5, h - (big ? 4 : 10)); g.stroke(); }
-  g.fillStyle = cs.getPropertyValue("--accent").trim() || "#f2b544"; g.fillRect(w / 2 - 1, 0, 2, h);
-}
-function bindStrip() {
-  const el = $("strip");
-  el.addEventListener("pointerdown", (e) => { if (stripDrag) return; stripDrag = { id: e.pointerId, x: e.clientX, v: CTL.strip }; try { el.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
-  el.addEventListener("pointermove", (e) => { if (!stripDrag || e.pointerId !== stripDrag.id) return; CTL.strip = clamp(stripDrag.v + (e.clientX - stripDrag.x) / STRIP_PX, -179, 179); drawStrip(); });
-  const up = (e) => { if (stripDrag && e.pointerId === stripDrag.id) stripDrag = null; };
-  el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
-  window.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowLeft" || e.key === "ArrowRight") { if (CTL.lock || padTurnOn() || CTL.mode !== "strip") return; CTL.strip = clamp(CTL.strip + (e.key === "ArrowRight" ? 1 : -1), -179, 179); drawStrip(); e.preventDefault(); }
-  });
 }
 function bindStick() {
   const zone = $("zone"), ring = $("ring"), knob = $("knob");
@@ -827,38 +746,32 @@ const G = { phase: "ready", ballNo: 1, pins1: 0, pins2: 0, p: null, prev: null, 
 const speed = () => G.p ? Math.hypot(G.p.vx, G.p.vy) : 0;
 const ballS = (p) => p.x - PL.APPROACH;
 function newBall() {
-  zeroTurn(); stickKill(); gripDrop();
+  stickKill(); gripDrop();
   if (PAD.connected) { if (Math.hypot(PAD.x, PAD.y) > PAD_DEAD) PAD.needCentre = true; if (CTL.stickId == null) CTL.defl = 0; }
   if (isFree()) { const F = DIM.free; G.p = makePlant(PL.APPROACH + F.ballS, 0); G.eyeS = G.eyeCmd = F.eyeS; G.eyeX = 0; G.start = null; G.gap = F.ballS - F.eyeS; }
-  else { G.p = makePlant(PL.APPROACH - S.ballStart, boardX(S.board)); G.eyeS = G.eyeCmd = DIM.eyeBackS; G.eyeX = newCtl() ? boardX(S.board) : 0;
+  else { G.p = makePlant(PL.APPROACH - S.ballStart, boardX(S.board)); G.eyeS = G.eyeCmd = DIM.eyeBackS; G.eyeX = boardX(S.board);
     G.start = { eye: DIM.eyeBackS, s: -S.ballStart, x: boardX(S.board) }; G.gap = -S.ballStart - DIM.eyeBackS; }
   G.eyeYaw = 0; G.prev = { x: G.p.x, y: G.p.y }; G.phase = "ready"; G.t = 0; G.tPush = null; G.stillT = 0; G.gut = null; G.entry = null; G.physT = 0;
-  const r = G.rng; G.err = { near: 3.5 * gauss(r), far: 1.78 * gauss(r), ou: 1.6 * gauss(r) }; awayInit();
+  G.err = { ball: gauss(G.rng) }; awayInit();
   G.log = { id: Date.now().toString(36) + Math.floor(G.rng() * 1e4).toString(36), time: new Date().toISOString(), ball: G.ballNo,
     set: logSet(),
-    cols: ["t", "x", "y", "vx", "vy", "psi_c", "stick_deg", "stick_defl", "eye_s", "fine_deg", "locked", "held", "up_deg", "eye_x"], series: [], lock: CTL.lock ? [[0, null]] : [],
+    cols: ["t", "x", "y", "vx", "vy", "stick_deg", "stick_defl", "eye_s", "fine_deg", "locked", "held", "up_deg", "eye_x"], series: [], lock: CTL.lock ? [[0, null]] : [],
     stop: PAD.stop ? [[0, null]] : [] };
   G.lastSample = -1; $("card").hidden = true;
-  W.ball.visible = true; placeBallMesh(G.p.x, G.p.y, 0, true); turnUi();
+  W.ball.visible = true; placeBallMesh(G.p.x, G.p.y, 0, true); lockUi();
 }
-function logSet() { return { ctrl: newCtl() ? "away" : "point", place: S.place, course: S.course, sensing: S.sensing, board: S.board, ballStart: S.ballStart, walk: S.walk, fineRange: S.fineRange,
-  input: PAD.connected ? "controller" : "touch", turn: newCtl() ? "none" : padTurnOn() ? "controller" : CTL.mode === "motion" ? "phone" : "strip" }; }
+function logSet() { return { place: S.place, course: S.course, sensing: S.sensing, board: S.board, ballStart: S.ballStart, walk: S.walk, fineRange: S.fineRange,
+  input: PAD.connected ? "controller" : "touch" }; }
 function startPush() { G.phase = "rolling"; G.tPush = G.t; G.log.set = logSet(); }
 function newFrame() { G.ballNo = 1; G.pins1 = 0; G.pins2 = 0; G.frameDone = false; PH.resetAll(); newBall(); updateHud(true); }
-function sensErr(dt) {
-  if (S.sensing !== "designed") return 0;
-  const d = Math.hypot(ballS(G.p) - G.eyeS, G.p.y), w = clamp((d - 3.5) / 1.0, 0, 1), rho = Math.exp(-dt / 0.53);
-  G.err.ou = rho * G.err.ou + Math.sqrt(1 - rho * rho) * 1.6 * gauss(G.rng);
-  return (1 - w) * G.err.near + w * G.err.far + G.err.ou;
-}
 const AWAY_ERR = { take: 4.0, ball: 2.1, hand: 0.02 };
-function sensAt(d) { if (S.sensing !== "designed") return 0; return AWAY_ERR.ball * G.err.near / 3.5 + Math.hypot(AWAY_ERR.take, AWAY_ERR.hand / Math.max(d, 0.4) * 180 / Math.PI) * gauss(G.rng); }
+function sensAt(d) { if (S.sensing !== "designed") return 0; return AWAY_ERR.ball * G.err.ball + Math.hypot(AWAY_ERR.take, AWAY_ERR.hand / Math.max(d, 0.4) * 180 / Math.PI) * gauss(G.rng); }
 function plantTick() {
   const DT = PL.DT, p = G.p, s = ballS(p); G.t += DT;
   if (window.__testTick) { try { window.__testTick(s); } catch (e) {} }
-  const nc = newCtl(); if (nc) awayTick();
-  const psiLive = psiC(), psi = framePsi(), designed = S.sensing === "designed", e = nc ? AWAY.err : sensErr(DT), f = fineDeg();
-  let cmd = { dir: psi + e + stickTheta() + f, stick: stickDefl() };
+  awayTick();
+  const designed = S.sensing === "designed", e = AWAY.err, f = fineDeg();
+  let cmd = { dir: AWAY.psi + e + stickTheta() + f, stick: stickDefl() };
   G.cmdDir = cmd.dir - e;
   if (!isFree() && ballS(p) < 0 && Math.abs(p.y) >= DIM.laneW / 2 + DIM.gutterW - DIM.ballR - 1e-9 && Math.sin(cmd.dir * Math.PI / 180) * Math.sign(p.y) > 0) {
     const c = Math.cos(cmd.dir * Math.PI / 180); cmd = { dir: c >= 0 ? 0 : 180, stick: cmd.stick * Math.abs(c) };
@@ -871,19 +784,19 @@ function plantTick() {
   }
   G.prev = { x: p.x, y: p.y };
   plantStep(p, cmd);
-  if (isFree()) { freeEdge(p); logRow(psiLive, f); return; }
+  if (isFree()) { freeEdge(p); logRow(f); return; }
   const s2 = ballS(p), xa = DIM.laneW / 2 + DIM.gutterW - DIM.ballR;
   if (s2 < 0) {
     if (Math.abs(p.y) > xa) { p.y = Math.sign(p.y) * xa; p.vy = 0; p.ay = 0; p.jy = 0; }
     const sMin = G.eyeS + 0.30; if (s2 < sMin) { p.x = sMin + PL.APPROACH; p.vx = Math.max(p.vx, 0); }
   } else if (Math.abs(p.y) > DIM.laneW / 2) { startGutter(); return; }
   if (s2 >= DIM.headS - 0.3) { handOff(); return; }
-  logRow(psiLive, f);
+  logRow(f);
 }
-function logRow(psiLive, f) {
+function logRow(f) {
   if (Math.round(G.t * 100) % 10 !== 0) return; const p = G.p;
-  G.log.series.push([+G.t.toFixed(2), +p.x.toFixed(3), +p.y.toFixed(4), +p.vx.toFixed(3), +p.vy.toFixed(3), +psiLive.toFixed(1), +CTL.theta.toFixed(1),
-    +CTL.defl.toFixed(2), +G.eyeS.toFixed(3), +f.toFixed(2), lockOn() ? 1 : 0, gripOn() ? 1 : 0, +framePsi().toFixed(2), +G.eyeX.toFixed(3)]);
+  G.log.series.push([+G.t.toFixed(2), +p.x.toFixed(3), +p.y.toFixed(4), +p.vx.toFixed(3), +p.vy.toFixed(3), +CTL.theta.toFixed(1),
+    +CTL.defl.toFixed(2), +G.eyeS.toFixed(3), +f.toFixed(2), CTL.lock ? 1 : 0, gripOn() ? 1 : 0, +AWAY.psi.toFixed(2), +G.eyeX.toFixed(3)]);
   if (isFree() && G.log.series.length > 300) G.log.series.shift();
 }
 function freeEdge(p) {
@@ -988,7 +901,7 @@ function syncPins() {
 function viewSize() { const v = $("view"); return [v.clientWidth, v.clientHeight]; }
 function resize() {
   const [w, h] = viewSize(); if (!w || !h) return; W.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3)); W.renderer.setSize(w, h, false);
-  W.camera.aspect = w / h; W.camera.updateProjectionMatrix(); drawStrip();
+  W.camera.aspect = w / h; W.camera.updateProjectionMatrix();
 }
 function ballWorld() { return { x: W.ball.position.x, s: -W.ball.position.z }; }
 let lastHud = 0;
@@ -997,16 +910,16 @@ function updateHud(force) {
   let v = 0, s = -S.ballStart;
   if (G.phase === "pins" || (G.phase === "result" && !G.entry?.gutter)) { const b = PH.ball; v = b.type === CANNON.Body.STATIC ? 0 : b.velocity.norm(); s = -b.position.z; }
   else if (G.phase === "gutter") { v = G.gut.v; s = G.gut.s; } else { v = speed(); s = ballS(G.p); }
-  const free = isFree(), nc = newCtl();
+  const free = isFree();
   $("hSpd").textContent = `${v.toFixed(2)} m/s`; $("hMph").textContent = `${mph(v).toFixed(1)} mph`; $("hDist").textContent = `${(free ? eyeTo().d : Math.max(0, DIM.headS - s)).toFixed(2)} m`;
-  const psi = nc ? AWAY.psi : psiC(); $("hPsi").textContent = `${psi >= 0 ? "+" : "−"}${Math.abs(psi).toFixed(1)}°`; $("hBall").textContent = free ? "Free play" : `Ball ${G.ballNo}`;
-  const mk = $("marker"); mk.hidden = S.marker !== "on" || (!nc && CTL.lock); mk.style.transform = `rotate(${(psi - G.eyeYaw).toFixed(2)}deg)`;
+  const psi = AWAY.psi; $("hPsi").textContent = `${psi >= 0 ? "+" : "−"}${Math.abs(psi).toFixed(1)}°`; $("hBall").textContent = free ? "Free play" : `Ball ${G.ballNo}`;
+  const mk = $("marker"); mk.hidden = S.marker !== "on"; mk.style.transform = `rotate(${(psi - G.eyeYaw).toFixed(2)}deg)`;
 }
 function numText(k, v) {
   if (k === "ballStart") return `${(+v).toFixed(1)} m`;
   if (k === "fineRange") return `±${+v}°`;
   if (k === "padFineX") return +v < 0 ? "auto" : `axis ${+v + 1}`;
-  if (k === "padX" || k === "padY" || k === "padTurnAx") return +v < 0 ? "none" : `axis ${+v + 1}`;
+  if (k === "padX" || k === "padY") return +v < 0 ? "none" : `axis ${+v + 1}`;
   if (/^pad(Stop|Reset|Next|Lock|Trig)$/.test(k)) return +v < 0 ? "none" : `button ${+v + 1}${rcbOn() ? ` · ${rcbKey(+v)}` : ""}`;
   return String(v);
 }
@@ -1018,22 +931,19 @@ function bindSettings() {
     paintNums();
     sheet.querySelectorAll(".padSet").forEach((r) => { r.hidden = !PAD.connected && !PAD.setup; });
     sheet.querySelectorAll(".padAdv").forEach((r) => { r.hidden = !PAD.setup; });
-    sheet.querySelectorAll(".laneOnly").forEach((r) => { r.hidden = isFree(); }); $("ctrlRow").hidden = isFree();
-    $("markerLbl").textContent = newCtl() ? "“Up” marker" : "Pointing marker";
-    $("markerNote").textContent = newCtl() ? "which way the stick’s “up” now is: the amber arrow" : "where the controller points while the Lock toggle button is off: the amber arrow";
-    $("padLockNote").textContent = newCtl() ? "on: “up” stays from push to push; off: each push takes a fresh one" : "on: only the sticks steer; off: turning the controller aims too";
+    sheet.querySelectorAll(".laneOnly").forEach((r) => { r.hidden = isFree(); });
     $("padSetupBtn").textContent = PAD.setup ? "Hide setup" : "Setup…"; padInfo(true);
     updateHud(true);
     $("logCount").textContent = `${nBalls(allShots().length)} kept`;
   };
   sheet.querySelectorAll(".seg").forEach((seg) => seg.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || String(S[seg.dataset.k]) === b.dataset.v) return; S[seg.dataset.k] = b.dataset.v; saveSettings(); paint();
-    if (seg.dataset.k === "sensing" && newCtl()) AWAY.err = sensAt(eyeTo().d);
+    if (seg.dataset.k === "sensing") AWAY.err = sensAt(eyeTo().d);
     if (seg.dataset.k === "padPanel") { applyPad(); paint(); }
-    if (seg.dataset.k === "ctrl" || seg.dataset.k === "place") { applyMode(); paint(); } }));
+    if (seg.dataset.k === "place") { applyMode(); paint(); } }));
   sheet.querySelectorAll(".num").forEach((n) => n.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const k = n.dataset.k, st = +n.dataset.step;
     S[k] = +clamp(+S[k] + st * +b.dataset.d, +n.dataset.min, +n.dataset.max).toFixed(2);
     saveSettings();
-    if (k === "padTurnAx" || k === "padFineX") { PAD.lastRaw = null; applyPad(); }
+    if (k === "padFineX") applyPad();
     paint();
     if ((k === "board" || k === "ballStart") && G.phase === "ready") { newBall(); } }));
   $("padSetupBtn").addEventListener("click", () => { PAD.setup = !PAD.setup; paint(); });
@@ -1060,9 +970,9 @@ function eyeTickFree(dt) {
   if (e.d > 0.25) G.eyeYaw = wrap180(G.eyeYaw + clamp(wrap180(e.deg - G.eyeYaw) * Math.min(1, dt / 0.10), -400 * dt, 400 * dt));
 }
 function applyMode() {
-  const free = isFree(), nc = newCtl(); W.hall.visible = !free; W.free.visible = free; PL.flat = free;
+  const free = isFree(); W.hall.visible = !free; W.free.visible = free; PL.flat = free;
   if (G.log && (G.phase === "rolling" || G.phase === "gutter" || G.phase === "pins")) { G.log.result = { switched: true, at: G.phase }; saveShot(G.log); }
-  if (applyMode.nc !== nc) CTL.lock = !nc; applyMode.nc = nc; $("app").classList.toggle("free", free); $("hDistLbl").textContent = free ? "from you" : "to head pin";
+  $("app").classList.toggle("free", free); $("hDistLbl").textContent = free ? "from you" : "to head pin";
   W.renderer.setClearColor(free ? 0x1b2330 : 0x07080a, 1);
   newFrame();
 }
@@ -1086,7 +996,7 @@ function loop(ts) {
   syncPins();
   if (isFree()) eyeTickFree(dt); else eyeTick(dt);
   W.eyeS = G.eyeS; W.eyeX = G.eyeX; W.eye = isFree() ? { s: G.eyeS, x: G.eyeX, yaw: G.eyeYaw, d: eyeTo().d } : null;
-  W.nearRing.visible = newCtl(); W.nearRing.position.set(G.eyeX, 0.004, -G.eyeS);
+  W.nearRing.position.set(G.eyeX, 0.004, -G.eyeS);
   W.fixed = S.walk === "walk" && G.start ? G.start : null;
   if (G.phase === "ready" || G.phase === "rolling" || G.phase === "gutter") { const bw = ballWorld(); W.frameBall = { s: Math.min(bw.s, DIM.headS), x: bw.x }; }
   setCamera();
@@ -1094,11 +1004,10 @@ function loop(ts) {
 }
 function init() {
   if (typeof THREE === "undefined" || typeof CANNON === "undefined") { document.getElementById("zoneHint").textContent = "Could not load three.js / cannon.js from cdnjs."; return; }
-  buildWorld($("cv")); PH = makePhys(); bindStick(); bindFine(); bindStrip(); bindSettings();
-  bindBtn($("lockBtn"), toggleLock, true, lockLift); bindBtn($("resetBtn"), resetThisBall, true);
-  $("prompt").addEventListener("click", askMotion);
+  buildWorld($("cv")); PH = makePhys(); bindStick(); bindFine(); bindSettings();
+  bindBtn($("lockBtn"), toggleLock, true); bindBtn($("resetBtn"), resetThisBall, true);
   if (window.ResizeObserver) new ResizeObserver(resize).observe($("view")); window.addEventListener("resize", resize); resize();
-  setMode("strip"); applyPad();
+  applyPad();
   applyMode(); requestAnimationFrame(loop);
   if (window.__ARTIFACT) { (async () => { try { const db = await (window.claude && window.claude.use ? window.claude.use("db") : null); DB = db || null; } catch (e) { DB = null; } })(); }
   window.__sim = {
@@ -1109,20 +1018,19 @@ function init() {
     eye(dt) { if (isFree()) eyeTickFree(dt); else eyeTick(dt); return { s: G.eyeS, x: G.eyeX, yaw: G.eyeYaw, d: eyeTo().d }; },
     tick(n) { for (let i = 0; i < (n || 1); i++) { if (G.phase === "ready" && pushing() && !PAD.stop) startPush(); if (G.phase !== "rolling") break; plantTick(); } return this.state(); },
     pollPad() { pollPad(); return this.pad(); },
-    pad() { return { connected: PAD.connected, id: PAD.id, heading: PAD.heading, ref: PAD.ref, stop: PAD.stop, needCentre: PAD.needCentre, x: PAD.x, y: PAD.y, turnOn: padTurnOn(), fineAx: padFineAx(), fx: PAD.fx, fine: FINE.v, broken: PAD.broken }; },
+    pad() { return { connected: PAD.connected, id: PAD.id, stop: PAD.stop, needCentre: PAD.needCentre, x: PAD.x, y: PAD.y, fineAx: padFineAx(), fx: PAD.fx, fine: FINE.v, broken: PAD.broken }; },
     stick(theta, defl) { if (CTL.stickId == null) { CTL.theta = theta; CTL.defl = defl; } return [CTL.theta, CTL.defl]; },
     fine(v) { if (FINE.id == null) FINE.v = clamp(v, -1, 1); return { v: FINE.v, deg: fineDeg() }; },
-    lock() { toggleLock(); return { lock: CTL.lock, on: lockOn(), psi: CTL.lockPsi, shown: !$("lockBtn").hidden }; },
+    lock() { toggleLock(); return { lock: CTL.lock, shown: !$("lockBtn").hidden }; },
     trig(v, src) { trigSet(src || "test", !!v); return { grip: CTL.grip, on: gripOn(), theta: CTL.gripTheta, defl: CTL.gripDefl, down: trigDown() }; },
-    turn(deg) { CTL.strip = clamp(deg, -179, 179); drawStrip(); return psiC(); },
     course() { drawCourse(); const el = $("course"); return { deg: +courseNow().toFixed(3), hidden: el.hidden, transform: el.style.transform }; },
     halt() { const p = G.p; p.vx = p.vy = p.ax = p.ay = p.jx = p.jy = 0; return speed(); },
     setVel(vx, vy) { G.p.vx = vx; G.p.vy = vy || 0; return speed(); },
     setEye(s, x, yaw) { G.eyeS = G.eyeCmd = s; if (x != null) G.eyeX = x; if (yaw != null) G.eyeYaw = yaw; return s; },
     setBall(s, x) { G.p.x = s + PL.APPROACH; G.p.y = x || 0; G.prev = { x: G.p.x, y: G.p.y }; placeBallMesh(G.p.x, G.p.y, 0, true); return [s, x || 0]; },
     frame() { return Object.assign({}, W.frame); },
-    state() { const p = G.p; return { pins: PH.inPlay.map((v, i) => v ? (PH.pinDown(i) ? 'down' : 'up') : 'gone'), spotErr: Math.max(0, ...PH.pins.map((b, i) => PH.inPlay[i] ? Math.hypot(b.position.x - b.spot[0], -b.position.z - b.spot[1]) : 0)), cardOpen: !$("card").hidden, eyeS: G.eyeS, phase: G.phase, ball: G.ballNo, s: p ? ballS(p) : null, x: p ? p.y : null, v: speed(), psi: psiC(), mode: CTL.mode, defl: CTL.defl, theta: CTL.theta, bx: CTL.bx, by: CTL.by, py: p ? p.y : 0, px: p ? p.x : 0, frames, pins1: G.pins1, pins2: G.pins2, frameDone: G.frameDone, res: G.res, physT: G.physT, cmdDir: G.cmdDir, lock: CTL.lock, lockOn: lockOn(), lockShown: !$("lockBtn").hidden, fine: FINE.v, fineId: FINE.id, fineDeg: fineDeg(), logLock: G.log && G.log.lock ? G.log.lock.map((x) => x.slice()) : null, grip: CTL.grip, gripOn: gripOn(), gripTheta: CTL.gripTheta, gripDefl: CTL.gripDefl, trigDown: trigDown(), logTrig: G.log && G.log.trig ? G.log.trig.map((x) => x.slice()) : null, stickId: CTL.stickId, stickDead: CTL.dead,
-      ctrl: newCtl() ? "away" : "point", place: S.place, up: AWAY.psi, upOn: AWAY.on, eyeX: G.eyeX, eyeYaw: G.eyeYaw, logUp: G.log && G.log.up ? G.log.up.map((x) => x.slice()) : null, hall: W.hall.visible, freeFloor: W.free.visible,
+    state() { const p = G.p; return { pins: PH.inPlay.map((v, i) => v ? (PH.pinDown(i) ? 'down' : 'up') : 'gone'), spotErr: Math.max(0, ...PH.pins.map((b, i) => PH.inPlay[i] ? Math.hypot(b.position.x - b.spot[0], -b.position.z - b.spot[1]) : 0)), cardOpen: !$("card").hidden, eyeS: G.eyeS, phase: G.phase, ball: G.ballNo, s: p ? ballS(p) : null, x: p ? p.y : null, v: speed(), defl: CTL.defl, theta: CTL.theta, bx: CTL.bx, by: CTL.by, py: p ? p.y : 0, px: p ? p.x : 0, frames, pins1: G.pins1, pins2: G.pins2, frameDone: G.frameDone, res: G.res, physT: G.physT, cmdDir: G.cmdDir, lock: CTL.lock, lockShown: !$("lockBtn").hidden, fine: FINE.v, fineId: FINE.id, fineDeg: fineDeg(), logLock: G.log && G.log.lock ? G.log.lock.map((x) => x.slice()) : null, grip: CTL.grip, gripOn: gripOn(), gripTheta: CTL.gripTheta, gripDefl: CTL.gripDefl, trigDown: trigDown(), logTrig: G.log && G.log.trig ? G.log.trig.map((x) => x.slice()) : null, stickId: CTL.stickId, stickDead: CTL.dead,
+      place: S.place, up: AWAY.psi, upOn: AWAY.on, eyeX: G.eyeX, eyeYaw: G.eyeYaw, logUp: G.log && G.log.up ? G.log.up.map((x) => x.slice()) : null, hall: W.hall.visible, freeFloor: W.free.visible,
       ring: { visible: W.nearRing.visible, x: W.nearRing.position.x, s: -W.nearRing.position.z }, upErr: AWAY.err,
       vy: p ? p.vy : null, vx: p ? p.vx : null, mesh: W.ball.position.toArray().map(v => +v.toFixed(3)), meshVis: W.ball.visible }; },
     settings(o) { if (o) { Object.assign(S, o); saveSettings(); } return Object.assign({}, S); },
