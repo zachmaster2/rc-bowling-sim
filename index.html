@@ -165,7 +165,7 @@ button{font:inherit;color:inherit;-webkit-user-select:none;user-select:none;touc
     <div class="set padAdv"><label>Stop button<small>brakes while held; on the result card, the next ball</small></label><div class="num" data-k="padStop" data-min="-1" data-max="15" data-step="1"><button data-d="-1">−</button><output></output><button data-d="1">+</button></div></div>
     <div class="set padAdv"><label>Hold trigger<small>held, it holds the Main stick as it is</small></label><div class="num" data-k="padTrig" data-min="-1" data-max="15" data-step="1"><button data-d="-1">−</button><output></output><button data-d="1">+</button></div></div>
     <div class="set padAdv"><label>Lock toggle button<small>on: “up” stays from push to push; off: each push takes a fresh one</small></label><div class="num" data-k="padLock" data-min="-1" data-max="15" data-step="1"><button data-d="-1">−</button><output></output><button data-d="1">+</button></div></div>
-    <div class="set padAdv"><label>Precision stick left–right<small>auto: the right stick (a standard gamepad's, or the RC Bowling controller's axis 4)</small></label><div class="num" data-k="padFineX" data-min="-1" data-max="9" data-step="1"><button data-d="-1">−</button><output></output><button data-d="1">+</button></div></div>
+    <div class="set padAdv"><label>Precision stick left–right<small>auto: the right stick (a standard gamepad's axis 2, the RC Bowling controller's axis 3)</small></label><div class="num" data-k="padFineX" data-min="-1" data-max="9" data-step="1"><button data-d="-1">−</button><output></output><button data-d="1">+</button></div></div>
     <div class="set padAdv"><label>Reset<small>the ball back at its start</small></label><div class="num" data-k="padReset" data-min="-1" data-max="15" data-step="1"><button data-d="-1">−</button><output></output><button data-d="1">+</button></div></div>
     <div class="set padAdv"><label>Next ball<small>on the result card</small></label><div class="num" data-k="padNext" data-min="-1" data-max="15" data-step="1"><button data-d="-1">−</button><output></output><button data-d="1">+</button></div></div>
     <div class="set"><label>Shot log<small id="logCount">0 balls kept</small></label><div style="display:flex;gap:6px"><button class="pill" id="copyLog">Copy shot log</button><button class="pill" id="clearLog">Clear…</button></div></div>
@@ -698,10 +698,10 @@ function padInfo(force) {
   const note = $("padNote"), live = $("padLive");
   if (!PAD.connected) { note.textContent = PAD.broken ? "this page cannot read gamepads here" : "none connected: pair it with this computer by Bluetooth, then press one of its buttons"; live.textContent = ""; return; }
   note.textContent = `connected: ${PAD.id}${PAD.mapping === "standard" ? " (standard layout)" : ""}${PAD.silent ? " - SILENT: nothing heard from it for 0.3 s; read as every control let go" : ""}`;
-  const sg = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2)}`, pr = PAD.buttons.map((b, i) => (b ? i + 1 : 0)).filter(Boolean).join(" ") || "none";
-  if (rcbOn()) { live.textContent = RCB.axes.map((n, i) => `axis ${i + 1}  ${sg(PAD.axes[i])}  ${n}`).join("\n")
-    + `\npressed: ${PAD.buttons.map((b, i) => (b ? `${i + 1} ${rcbKey(i)}` : "")).filter(Boolean).join(", ") || "none"}`; return; }
-  live.textContent = `axes ${PAD.axes.map((v, i) => `${i + 1}:${sg(v)}`).join(" ")} · pressed ${pr}${padFineAx() >= 0 ? ` · precision: axis ${padFineAx() + 1}` : ""}`;
+  const sg = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2)}`, pr = PAD.buttons.map((b, i) => (b ? `button ${i}` : "")).filter(Boolean).join(", ") || "none";
+  if (rcbOn()) { live.textContent = RCB.axes.map((n, i) => `axis ${i}  ${sg(PAD.axes[i])}  ${n}`).join("\n")
+    + `\npressed: ${PAD.buttons.map((b, i) => (b ? `button ${i} ${rcbKey(i)}` : "")).filter(Boolean).join(", ") || "none"}`; return; }
+  live.textContent = `axes ${PAD.axes.map((v, i) => `${i}:${sg(v)}`).join(" ")} · pressed: ${pr}${padFineAx() >= 0 ? ` · precision: axis ${padFineAx()}` : ""}`;
 }
 function lockUi() { $("lockBtn").classList.toggle("on", CTL.lock); $("hAim").hidden = isFree(); updateHud(true); }
 function toggleLock() {
@@ -948,9 +948,9 @@ function updateHud(force) {
 function numText(k, v) {
   if (k === "ballStart") return `${(+v).toFixed(1)} m`;
   if (k === "fineRange") return `±${+v}°`;
-  if (k === "padFineX") return +v < 0 ? "auto" : `axis ${+v + 1}`;
-  if (k === "padX" || k === "padY") return +v < 0 ? "none" : `axis ${+v + 1}`;
-  if (/^pad(Stop|Reset|Next|Lock|Trig)$/.test(k)) return +v < 0 ? "none" : `button ${+v + 1}${rcbOn() ? ` · ${rcbKey(+v)}` : ""}`;
+  if (k === "padFineX") return +v < 0 ? "auto" : `axis ${+v}`;
+  if (k === "padX" || k === "padY") return +v < 0 ? "none" : `axis ${+v}`;
+  if (/^pad(Stop|Reset|Next|Lock|Trig)$/.test(k)) return +v < 0 ? "none" : `button ${+v}${rcbOn() ? ` · ${rcbKey(+v)}` : ""}`;
   return String(v);
 }
 function paintNums() { $("sheet").querySelectorAll(".num").forEach((n) => { const k = n.dataset.k; n.querySelector("output").textContent = numText(k, S[k]); }); }
