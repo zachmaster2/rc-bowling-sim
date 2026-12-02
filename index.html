@@ -42,7 +42,7 @@ button{font:inherit;color:inherit;-webkit-user-select:none;user-select:none;touc
 #marker.work{animation:upwork .3s steps(1,end) infinite} @keyframes upwork{50%{opacity:.2}}
 /* the controller (13 Nov): its stick and keys in the view's corner; with it connected the touch panel can go and the HUD is sized for a TV across the room */
 #padHud{position:absolute;left:var(--gut-l);bottom:16px;display:flex;align-items:center;gap:12px;pointer-events:none;z-index:1}
-#padHud.silent{opacity:.35}   /* the controller is silent: read as every control let go */
+#padHud.silent{opacity:.35}   /* the controller is silent: every control let go, the ball brakes */
 #padRing{position:relative;width:84px;height:84px;border-radius:50%;border:2px solid var(--stick-ring);background:rgba(10,11,14,.45)}
 #padRing.live{border-color:var(--accent)}
 #padDot{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:var(--knob);box-shadow:0 2px 6px rgba(0,0,0,.5)}
@@ -734,7 +734,7 @@ function padInfo(force) {
   const now = performance.now(); if (!force && (now - PAD.lastInfo < 120 || $("sheet").hidden)) return; PAD.lastInfo = now;
   const note = $("padNote"), live = $("padLive");
   if (!PAD.connected) { note.textContent = PAD.broken ? "this page cannot read gamepads here" : "none connected: pair it with this computer by Bluetooth, then press one of its buttons"; live.textContent = ""; return; }
-  note.textContent = `connected: ${PAD.id}${PAD.mapping === "standard" ? " (standard layout)" : ""}${PAD.silent ? " - SILENT: nothing heard from it for 0.3 s; read as every control let go" : ""}`;
+  note.textContent = `connected: ${PAD.id}${PAD.mapping === "standard" ? " (standard layout)" : ""}${PAD.silent ? " - SILENT: nothing heard from it for 0.3 s; every control is let go and the ball brakes, as the real ball does when its link is lost" : ""}`;
   const sg = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2)}`, pr = PAD.buttons.map((b, i) => (b ? `button ${i}` : "")).filter(Boolean).join(", ") || "none";
   if (rcbOn()) { live.textContent = RCB.axes.map((n, i) => `axis ${i}  ${sg(PAD.axes[i])}  ${n}`).join("\n")
     + `\npressed: ${PAD.buttons.map((b, i) => (b ? `button ${i} ${rcbKey(i)}` : "")).filter(Boolean).join(", ") || "none"}`; return; }
@@ -864,7 +864,7 @@ function plantTick() {
   cmd.go = !designed || (G.tPush != null && G.t - G.tPush >= 0.41);
   if (AWAY.st >= 2) cmd.go = false;
   if (designed) cmd.dvNoise = () => 0.005 * gauss(G.rng);
-  if (PAD.stop) {
+  if (PAD.stop || PAD.silent) {
     if (speed() < 0.05) { p.vx = p.vy = p.ax = p.ay = p.jx = p.jy = 0; cmd = { dir: 0, stick: 0, go: true }; }
     else cmd = { dir: Math.atan2(p.vy, p.vx) * 180 / Math.PI + 180, stick: 1, go: true };
   }
