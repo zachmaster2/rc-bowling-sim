@@ -37,6 +37,9 @@ button{font:inherit;color:inherit;-webkit-user-select:none;user-select:none;touc
 #marker svg{width:100%;height:100%}
 #course{position:absolute;left:50%;bottom:4px;width:30px;height:36px;margin-left:58px;pointer-events:none;transform-origin:50% 85%}
 #course svg{width:100%;height:100%}
+#upSt{position:absolute;left:50%;bottom:44px;margin-left:73px;transform:translateX(-50%);font-size:11px;font-weight:600;line-height:1.2;padding:2px 8px;border-radius:9px;background:var(--hud-bg);white-space:nowrap;pointer-events:none}
+#upSt.held{color:var(--marker)} #upSt.none{color:#ff7466}
+#marker.work{animation:upwork .3s steps(1,end) infinite} @keyframes upwork{50%{opacity:.2}}
 /* the controller (13 Nov): its stick and keys in the view's corner; with it connected the touch panel can go and the HUD is sized for a TV across the room */
 #padHud{position:absolute;left:var(--gut-l);bottom:16px;display:flex;align-items:center;gap:12px;pointer-events:none;z-index:1}
 #padHud.silent{opacity:.35}   /* the controller is silent: read as every control let go */
@@ -53,6 +56,7 @@ button{font:inherit;color:inherit;-webkit-user-select:none;user-select:none;touc
 #app.tv #card{max-width:min(620px,46vw);top:9%;font-size:clamp(13px,1.1vw,22px);padding:.9em 1.1em;border-radius:18px}
 #app.tv #card h2{font-size:1.45em} #app.tv #card .chart{font-size:.95em} #app.tv #card .chart span{font-size:.8em !important}
 #app.tv #card .pill{height:2.3em;padding:0 1em;border-radius:1.15em;font-size:.95em}
+#app.tv #upSt{font-size:clamp(12px,1.05vw,22px);bottom:72px;margin-left:118px}
 #app.tv #marker{width:44px;height:53px;margin-left:96px;bottom:14px} #app.tv #course{width:44px;height:53px;margin-left:96px;bottom:14px}
 #app.tv #padRing{width:clamp(84px,6.5vw,132px);height:clamp(84px,6.5vw,132px)}
 #app.tv #padDot{width:clamp(24px,1.9vw,38px);height:clamp(24px,1.9vw,38px);margin:calc(clamp(24px,1.9vw,38px) / -2) 0 0 calc(clamp(24px,1.9vw,38px) / -2)}
@@ -136,6 +140,7 @@ button{font:inherit;color:inherit;-webkit-user-select:none;user-select:none;touc
     </div>
     <div id="marker"><svg viewBox="0 0 34 40"><path d="M17 2 L28 20 L20.5 20 L20.5 37 L13.5 37 L13.5 20 L6 20 Z" fill="var(--marker)" fill-opacity=".85" stroke="#000" stroke-opacity=".45" stroke-width="1"/></svg></div>
     <div id="course"><svg viewBox="0 0 34 40"><path d="M17 1 L24 15 L19.2 15 L19.2 38 L14.8 38 L14.8 15 L10 15 Z" fill="var(--course)" fill-opacity=".95" stroke="#000" stroke-opacity=".5" stroke-width="1"/></svg></div>
+    <div id="upSt" class="held" hidden></div>
     <div id="padHud" hidden><div id="padRing"><div id="padDot"></div></div><div id="padRing2" hidden><div id="padDot2"></div></div><div id="padKeys"><span id="pkStop">STOP</span><span id="pkLock">LOCK</span><span id="pkTrig">HOLD</span></div></div>
     <div id="card" hidden></div>
   </div>
@@ -566,19 +571,35 @@ if (DEAD_KEYS.length) saveSettings();
 const RING_R = 56, DEAD = 0.08;
 const CTL = { stickId: null, dead: false, defl: 0, theta: 0, bx: 0, by: 0, lock: false, grip: false, gripTheta: 0, gripDefl: 0, trig: {}, px: 0, py: 0 };
 const FINE = { id: null, bx: 0, by: 0, v: 0 };
-const AWAY = { psi: 0, err: 0, on: false, tOff: -1e9 }, AWAY_GRACE = 0.25;
+const AWAY = { psi: 0, err: 0, on: false, tOff: -1e9, none: false, st: 0, wait: null }, AWAY_GRACE = 0.25;
 const isFree = () => S.place === "free";
 function eyeTo() { const p = G.p, ds = ballS(p) - G.eyeS, dx = p.y - G.eyeX; return { d: Math.hypot(ds, dx), deg: Math.atan2(dx, ds) * 180 / Math.PI }; }
-function awayInit() { const e = eyeTo(); AWAY.psi = e.d >= 0.2 ? e.deg : G.eyeYaw; AWAY.err = sensAt(e.d); AWAY.on = false; AWAY.tOff = -1e9; }
+function awayInit() { const e = eyeTo(); AWAY.psi = e.d >= 0.2 ? e.deg : G.eyeYaw; AWAY.err = sensAt(e.d); AWAY.on = false; AWAY.tOff = -1e9; refReset(); }
 function awayTake() {
-  const e = eyeTo(); if (e.d < DIM.nearR) return;
-  AWAY.psi = e.deg; AWAY.err = sensAt(e.d);
+  const e = eyeTo(); if (AWAY.wait != null) return;
+  if (e.d < DIM.nearR && !AWAY.none) { AWAY.st = 1; return; }
+  if (refuses(e)) {
+    if (speed() < 0.05) { AWAY.st = 3; AWAY.wait = Math.max(G.t, (G.tPush || 0) + REFUSE.tTake) + REFUSE.tTurn + REFUSE.tTake; refLog(e, 1); }
+    else { AWAY.st = AWAY.none ? 2 : 1; refLog(e, AWAY.st === 2 ? 3 : 2); }
+    return;
+  }
+  awayKeep(e);
+}
+function awayKeep(e) {
+  AWAY.psi = e.deg; AWAY.err = sensAt(e.d); AWAY.none = false; AWAY.st = 0;
   if (G.log) { (G.log.up = G.log.up || []).push([+G.t.toFixed(2), +e.deg.toFixed(2), +e.d.toFixed(2)]); if (G.log.up.length > 200) G.log.up.shift(); }
+}
+function awayAgain(push) {
+  const e = eyeTo(); AWAY.wait = null; REF.at = null;
+  if (!push) { AWAY.st = AWAY.st === 3 ? 0 : AWAY.st; return; }
+  if (refuses(e)) { AWAY.st = AWAY.none ? 2 : 1; refLog(e, AWAY.st === 2 ? 3 : 2); return; }
+  TAKE.at = null; awayKeep(e);
 }
 function awayTick() {
   const push = pushing();
-  if (push && !AWAY.on) { AWAY.on = true; if (!CTL.lock && G.t - AWAY.tOff >= AWAY_GRACE) awayTake(); }
-  else if (!push && AWAY.on) { AWAY.on = false; AWAY.tOff = G.t; }
+  if (push && !AWAY.on) { AWAY.on = true; if (AWAY.none || (!CTL.lock && G.t - AWAY.tOff >= AWAY_GRACE)) awayTake(); }
+  else if (!push && AWAY.on) { AWAY.on = false; AWAY.tOff = G.t; if (AWAY.st === 1) AWAY.st = 0; }
+  if (AWAY.wait != null && G.t >= AWAY.wait) awayAgain(push);
 }
 const gripOn = () => CTL.grip;
 const trigDown = () => !!(CTL.trig.fine || CTL.trig.pad || CTL.trig.test);
@@ -605,10 +626,15 @@ function applyGrip() { $("ring").classList.toggle("held", gripOn()); if (!gripOn
 function fineDeg() { return FINE.v * S.fineRange; }
 function courseNow() { return AWAY.psi + (pushing() && !PAD.stop ? stickTheta() : 0) + fineDeg(); }
 function drawCourse() {
-  $("marker").style.transform = `rotate(${(AWAY.psi - G.eyeYaw).toFixed(2)}deg)`;
+  $("marker").style.transform = `rotate(${(AWAY.psi - G.eyeYaw).toFixed(2)}deg)`; upUi();
   const el = $("course"), show = !!G.p && (G.phase === "ready" || G.phase === "rolling");
   if (el.hidden === show) el.hidden = !show;
   if (show) { const c = courseNow() - G.eyeYaw; if (!(Math.abs(c - el._c) < 0.05)) { el.style.transform = `rotate(${c.toFixed(2)}deg)`; el._c = c; } }
+}
+function upUi() {
+  const st = AWAY.st; if (st === upUi.st) return; upUi.st = st; const el = $("upSt");
+  $("marker").classList.toggle("work", st === 3); el.hidden = !(st === 1 || st === 2); el.className = st === 2 ? "none" : "held";
+  el.textContent = st === 2 ? "No “up” – step back" : "“up” held";
 }
 const PAD = { connected: false, id: "", mapping: "", axes: [], buttons: [], prev: [], stop: false, needCentre: false, ts: null, heard: 0, beats: false, silent: false,
   setup: false, lastInfo: 0, broken: false, x: 0, y: 0 };
@@ -784,8 +810,19 @@ function logSet() { return { place: S.place, sensing: S.sensing, worst: S.worst,
   input: PAD.connected ? "controller" : "touch" }; }
 function startPush() { G.phase = "rolling"; G.tPush = G.t; G.log.set = logSet(); }
 function newFrame() { G.ballNo = 1; G.pins1 = 0; G.pins2 = 0; G.frameDone = false; PH.resetAll(); newBall(); updateHud(true); }
-const SENS = { x: [0.4, 0.6, 0.8, 1.0, 1.5, 2.0], all: [[8.0, 6.3, 5.3, 4.6, 4.3, 4.0], [11.3, 8.7, 7.9, 7.0, 6.4, 6.1]], ball: [2.5, 3.8],
-  wx: [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 3, 5], wild: [14.5, 10.5, 13.4, 13.5, 14.5, 6.8, 4.2, 2.8, 0.5, 0.3, 0.3, 0.7], rev: 0.8, hold: DIM.holdOut, k: 0.95, same: 0.09 };
+const SENS = { x: [0.4, 0.6, 0.8, 1.0, 1.5, 2.0], all: [[8.0, 6.3, 5.3, 4.6, 4.3, 4.0], [11.3, 8.7, 7.9, 7.0, 6.4, 6.1]], ball: [2.5, 3.8], hold: DIM.holdOut, k: 0.95, same: 0.09 };
+const REFUSE = { x: [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 2.0], pct: [[72, 35, 20, 15, 10, 6, 3, 1, 0.5, 0.1, 0], [81, 59, 44, 38, 31, 23, 16, 10, 6, 2.4, 2.2]],
+  wx: [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.25, 3, 5], wild: [4, 2.5, 0.7, 0.4, 0.4, 0.2, 0.1, 0.1, 0, 0, 0.2], rev: 0.2, tTurn: 0.5, tTake: 0.41 };
+const REF = { at: null, no: false, w: 0, q: [], off: false };
+function refuses(e) {
+  if (S.sensing !== "designed" || REF.off) return false;
+  const w = S.worst === "on" ? 1 : 0, x = Math.max(REFUSE.x[0], SENS.k * (e.d - SENS.hold)), a = e.deg * Math.PI / 180, here = [e.d * Math.cos(a), e.d * Math.sin(a)];
+  const rho = REF.at && REF.w === w ? Math.exp(-Math.pow(Math.hypot(here[0] - REF.at[0], here[1] - REF.at[1]) / SENS.same, 2)) : 0;
+  const no = REF.q.length ? !!REF.q.shift() : rho > 0 && G.rng() < rho ? REF.no : G.rng() < tableAt(REFUSE.x, REFUSE.pct[w], x) / 100;
+  REF.at = here; REF.no = no; REF.w = w; return no;
+}
+function refLog(e, r) { if (G.log) { (G.log.ref = G.log.ref || []).push([+G.t.toFixed(2), +e.d.toFixed(2), r]); if (G.log.ref.length > 200) G.log.ref.shift(); } }
+function refReset() { AWAY.none = S.sensing === "designed" && G.phase === "ready"; AWAY.st = 0; AWAY.wait = null; REF.at = null; }
 const TAKE = { at: null, z: 0, kind: 0, w: 0 };
 function tableAt(xs, ys, x) { let i = 1; while (i < xs.length - 1 && x > xs[i]) i++; return ys[i - 1] + (ys[i] - ys[i - 1]) * clamp((x - xs[i - 1]) / (xs[i] - xs[i - 1]), 0, 1); }
 function sensAt(d, noPlace) {
@@ -797,7 +834,7 @@ function sensAt(d, noPlace) {
   let kind = 0;
   if (w) {
     if (rho > 0 && G.rng() < rho) kind = TAKE.kind;
-    else if (G.rng() < tableAt(SENS.wx, SENS.wild, x) / 1000) kind = G.rng() < SENS.rev ? 1 : (G.rng() < 0.5 ? -1 : 1) * (30 + 60 * G.rng());
+    else if (G.rng() < tableAt(REFUSE.wx, REFUSE.wild, x) / 1000) kind = G.rng() < REFUSE.rev ? 1 : (G.rng() < 0.5 ? -1 : 1) * (30 + 60 * G.rng());
   }
   if (here) { TAKE.at = here; TAKE.z = z; TAKE.kind = kind; TAKE.w = w; }
   return kind === 0 ? e : kind === 1 ? wrap180(180 + e) : kind;
@@ -813,6 +850,7 @@ function plantTick() {
     const c = Math.cos(cmd.dir * Math.PI / 180); cmd = { dir: c >= 0 ? 0 : 180, stick: cmd.stick * Math.abs(c) };
   }
   cmd.go = !designed || (G.tPush != null && G.t - G.tPush >= 0.41);
+  if (AWAY.st >= 2) cmd.go = false;
   if (designed) cmd.dvNoise = () => 0.005 * gauss(G.rng);
   if (PAD.stop) {
     if (speed() < 0.05) { p.vx = p.vy = p.ax = p.ay = p.jx = p.jy = 0; cmd = { dir: 0, stick: 0, go: true }; }
@@ -975,6 +1013,7 @@ function bindSettings() {
   };
   sheet.querySelectorAll(".seg").forEach((seg) => seg.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || String(S[seg.dataset.k]) === b.dataset.v) return; S[seg.dataset.k] = b.dataset.v; saveSettings(); paint();
     if (seg.dataset.k === "sensing" || seg.dataset.k === "worst") AWAY.err = sensAt(eyeTo().d);
+    if (seg.dataset.k === "sensing") refReset();
     if (seg.dataset.k === "padPanel") { applyPad(); paint(); }
     if (seg.dataset.k === "place") { applyMode(); paint(); } }));
   sheet.querySelectorAll(".num").forEach((n) => n.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const k = n.dataset.k, st = +n.dataset.step;
@@ -1067,13 +1106,18 @@ function init() {
     frame() { return Object.assign({}, W.frame); },
     state() { const p = G.p; return { pins: PH.inPlay.map((v, i) => v ? (PH.pinDown(i) ? 'down' : 'up') : 'gone'), spotErr: Math.max(0, ...PH.pins.map((b, i) => PH.inPlay[i] ? Math.hypot(b.position.x - b.spot[0], -b.position.z - b.spot[1]) : 0)), cardOpen: !$("card").hidden, eyeS: G.eyeS, phase: G.phase, ball: G.ballNo, s: p ? ballS(p) : null, x: p ? p.y : null, v: speed(), defl: CTL.defl, theta: CTL.theta, bx: CTL.bx, by: CTL.by, py: p ? p.y : 0, px: p ? p.x : 0, frames, pins1: G.pins1, pins2: G.pins2, frameDone: G.frameDone, res: G.res, physT: G.physT, cmdDir: G.cmdDir, lock: CTL.lock, lockShown: !$("lockBtn").hidden, fine: FINE.v, fineId: FINE.id, fineDeg: fineDeg(), logLock: G.log && G.log.lock ? G.log.lock.map((x) => x.slice()) : null, grip: CTL.grip, gripOn: gripOn(), gripTheta: CTL.gripTheta, gripDefl: CTL.gripDefl, trigDown: trigDown(), logTrig: G.log && G.log.trig ? G.log.trig.map((x) => x.slice()) : null, stickId: CTL.stickId, stickDead: CTL.dead,
       place: S.place, up: AWAY.psi, upOn: AWAY.on, eyeX: G.eyeX, eyeYaw: G.eyeYaw, logUp: G.log && G.log.up ? G.log.up.map((x) => x.slice()) : null, hall: W.hall.visible, freeFloor: W.free.visible,
-      ring: { visible: W.nearRing.visible, x: W.nearRing.position.x, s: -W.nearRing.position.z }, upErr: AWAY.err,
+      ring: { visible: W.nearRing.visible, x: W.nearRing.position.x, s: -W.nearRing.position.z }, upErr: AWAY.err, upSt: AWAY.st, upNone: AWAY.none, upWait: AWAY.wait, t: G.t, tPush: G.tPush,
+      logRef: G.log && G.log.ref ? G.log.ref.map((x) => x.slice()) : null, upChip: (() => { upUi(); const el = $("upSt"); return { hidden: el.hidden, text: el.textContent, cls: el.className, blink: $("marker").classList.contains("work") }; })(),
       vy: p ? p.vy : null, vx: p ? p.vx : null, mesh: W.ball.position.toArray().map(v => +v.toFixed(3)), meshVis: W.ball.visible }; },
     settings(o) { if (o) { Object.assign(S, o); saveSettings(); } return Object.assign({}, S); },
     sens(d, n, same) { const keep = G.err.ball, out = []; for (let i = 0; i < n; i++) { if (!same) G.err.ball = gauss(G.rng); out.push(sensAt(d, true)); } G.err.ball = keep; return out; },
     takes(d, moves, n) { const kb = G.err.ball, kp = [G.p.x, G.p.y], kt = Object.assign({}, TAKE), out = [], put = (s) => { G.p.x = PL.APPROACH + G.eyeS + s; G.p.y = G.eyeX; };
       for (let i = 0; i < n; i++) { G.err.ball = gauss(G.rng); TAKE.at = null; let s = d; put(s); const row = [sensAt(s)]; for (const m of moves) { s += m; put(s); row.push(sensAt(s)); } out.push(row); }
       G.err.ball = kb; G.p.x = kp[0]; G.p.y = kp[1]; Object.assign(TAKE, kt); return out; },
+    refQ(list) { if (list) REF.q = Array.from(list, (v) => !!v); return REF.q.length; },
+    refOff(v) { REF.off = !!v; return REF.off; },
+    refs(d, n) { const k = Object.assign({}, REF, { q: [] }); let no = 0; for (let i = 0; i < n; i++) { REF.at = null; if (refuses({ d, deg: 0 })) no++; } Object.assign(REF, k); return no; },
+    refuse: REFUSE,
     log: () => allShots(),
     timeScale(v) { if (v > 0) TS = v; return TS; },
     pause(v) { PAUSED = !!v; return PAUSED; },
