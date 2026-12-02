@@ -25,6 +25,7 @@ These are the controls chosen for the real ball and its controller (26 November 
 - **Refused again, or refused while it rolls:** the push runs on the "up" the ball already held. The page says **"up" held** by the arrows for as long as that push lasts. The same words show when a push starts inside the 1 m circle, where no "up" is taken.
 - **Refused twice with no "up" at all** (a ball's very first push): the ball stands still, the page says **No "up" - step back**, and goes on saying it until a later push's take is kept. Pushing again from the same place is refused again at once (an answer belongs to the place), turns the frame once more and takes afresh.
 - A ball's first push takes its "up" wherever the ball stands - inside the circle too, and with the Lock toggle button on.
+- **One buzz** each time the ball is left with no "up", as the real controller will give: a short low tone from the page, and on a phone its own buzz as well. A browser lets a page sound only after a touch, a click or a key - with a game controller alone, click the page once. (The stage-1 controller has no buzzer: decided 2 December 2026.)
 
 The shot log keeps every refusal (`ref`: the time, the ball's distance from you, and 1 = it turned and took again, 2 = it ran on the "up" it held, 3 = it stood still).
 
