@@ -156,7 +156,6 @@ button{font:inherit;color:inherit;-webkit-user-select:none;user-select:none;touc
     <div class="set" id="worstRow" hidden><label>Worst case<small>the real ball at the edge of what its design allows: larger errors and, near you, now and then an “up” that is wild or reversed</small></label><div class="seg" data-k="worst"><button data-v="off">Off</button><button data-v="on">On</button></div></div>
     <div class="set laneOnly"><label>Start board<small>1-39, counted from the right; 20 = centre</small></label><div class="num" data-k="board" data-min="1" data-max="39" data-step="1"><button data-d="-1">−</button><output></output><button data-d="1">+</button></div></div>
     <div class="set laneOnly"><label>Ball start<small>metres before the foul line</small></label><div class="num" data-k="ballStart" data-min="1.5" data-max="3.6" data-step="0.1"><button data-d="-1">−</button><output></output><button data-d="1">+</button></div></div>
-    <div class="set laneOnly"><label>Walk up with the ball<small>you follow it to the foul line; “+ zoom” also closes the view in on the ball and pins</small></label><div class="seg" data-k="walk"><button data-v="zoom">+ zoom</button><button data-v="walk">Walk only</button></div></div>
     <div class="set" id="padRow"><label>Controller<small id="padNote">none connected</small><small id="padLive" class="mono"></small></label><button class="pill" id="padSetupBtn">Setup…</button></div>
     <div class="set padSet"><label>Touch panel<small>while a controller is connected</small></label><div class="seg" data-k="padPanel"><button data-v="hide">Hide</button><button data-v="show">Show</button></div></div>
     <div class="set padAdv"><label>Main stick left–right</label><div class="num" data-k="padX" data-min="0" data-max="9" data-step="1"><button data-d="-1">−</button><output></output><button data-d="1">+</button></div></div>
@@ -192,6 +191,7 @@ const DIM = {
   kickback: 60.125 * IN, kickH: 20.5 * IN, pitDrop: 10 * IN, cushion: 25 * IN,
   ballR: 0.108, ballM: 7.2, ballRG: 2.63 * IN,
   eyeH: 1.64,
+  holdOut: 0.25, holdH: 1.05,
   eyeBackS: -15 * FT,
   walkVmax: 2.0, walkTau: 0.25, eyeStopS: -0.30,
   nearR: 1.0,
@@ -433,7 +433,7 @@ function buildFree(scene) {
   wall(Wd + 0.4, 0.2, 0, F.s1 + 0.1, 0x3d5a8c); wall(Wd + 0.4, 0.2, 0, F.s0 - 0.1, 0x3f7a55); wall(0.2, L, F.half + 0.1, cs, 0xa0503e); wall(0.2, L, -F.half - 0.1, cs, 0xa07f2e);
   g.add(new THREE.AmbientLight(0xffffff, 0.45)); const sun = new THREE.DirectionalLight(0xffffff, 0.35); sun.position.set(4, 10, 6); g.add(sun);
 }
-const CAM = { margin: 26, fLife: 2100, topH: 2 * DIM.pinH, side: 0.12 };
+const CAM = { margin: 26, fLife: 6000 * Math.hypot(DIM.eyeH - DIM.holdH, DIM.holdOut), topH: 2 * DIM.pinH, side: 0.12 };
 function frameFor(eyeS, bS, bX, w, h, eyeX) {
   const H = DIM.eyeH, R = DIM.ballR, c = h / 2 - CAM.margin, cw = w / 2 - CAM.margin, ex = eyeX || 0;
   const top = -Math.atan2(H - CAM.topH, DIM.headS + 3 * DIM.rowSpacing - eyeS);
@@ -456,8 +456,8 @@ function setCamera() {
     cam.position.set(W.eye.x, DIM.eyeH, -W.eye.s); cam.aspect = w / h; cam.fov = fr.vfov; cam.rotation.set(fr.pitch * Math.PI / 180, -W.eye.yaw * Math.PI / 180, 0);
     cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); return;
   }
-  const eyeS = W.eyeS != null ? W.eyeS : DIM.eyeS, b = W.frameBall || { s: DIM.startS, x: 0 }, fx = W.fixed, ex = W.eyeX || 0;
-  const fr = fx ? frameFor(fx.eye, fx.s, fx.x, w, h, ex) : frameFor(eyeS, b.s, b.x, w, h, ex); W.frame = fr;
+  const eyeS = W.eyeS != null ? W.eyeS : DIM.eyeS, b = W.frameBall || { s: DIM.startS, x: 0 }, ex = W.eyeX || 0;
+  const fr = frameFor(eyeS, b.s, b.x, w, h, ex); W.frame = fr;
   cam.position.set(ex, DIM.eyeH, -eyeS); cam.aspect = w / h; cam.fov = fr.vfov; cam.rotation.set(fr.pitch * Math.PI / 180, 0, 0);
   cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
 }
@@ -556,10 +556,9 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
 };
-const DEFAULTS = { place: "lane", sensing: "ideal", worst: "off", board: 20, ballStart: 1.5, walk: "zoom", fineRange: 5, v: 2,
+const DEFAULTS = { place: "lane", sensing: "ideal", worst: "off", board: 20, ballStart: 1.5, fineRange: 5, v: 2,
   padPanel: "hide", padX: 0, padY: 1, padFlip: "none", padFineX: -1, padStop: 0, padLock: 1, padReset: 3, padNext: 4, padTrig: 6 };
 const STORED = store.get("rcbowl.settings", {}); if (STORED.v !== 2) { if (STORED.ballStart === 3.5) delete STORED.ballStart; STORED.v = 2; }
-if (STORED.walk === "on" || STORED.walk === "off") delete STORED.walk;
 const DEAD_KEYS = Object.keys(STORED).filter((k) => !(k in DEFAULTS)); for (const k of DEAD_KEYS) delete STORED[k];
 const S = Object.assign({}, DEFAULTS, STORED);
 const saveSettings = () => store.set("rcbowl.settings", S);
@@ -769,11 +768,10 @@ const ballS = (p) => p.x - PL.APPROACH;
 function newBall() {
   stickKill(); gripDrop();
   if (PAD.connected) { if (Math.hypot(PAD.x, PAD.y) > PAD_DEAD) PAD.needCentre = true; if (CTL.stickId == null) CTL.defl = 0; }
-  if (isFree()) { const F = DIM.free; G.p = makePlant(PL.APPROACH + F.ballS, 0); G.eyeS = G.eyeCmd = F.eyeS; G.eyeX = 0; G.start = null; G.gap = F.ballS - F.eyeS; }
-  else { G.p = makePlant(PL.APPROACH - S.ballStart, boardX(S.board)); G.eyeS = G.eyeCmd = DIM.eyeBackS; G.eyeX = boardX(S.board);
-    G.start = { eye: DIM.eyeBackS, s: -S.ballStart, x: boardX(S.board) }; G.gap = -S.ballStart - DIM.eyeBackS; }
+  if (isFree()) { const F = DIM.free; G.p = makePlant(PL.APPROACH + F.ballS, 0); G.eyeS = G.eyeCmd = F.eyeS; G.eyeX = 0; G.gap = F.ballS - F.eyeS; }
+  else { G.p = makePlant(PL.APPROACH - S.ballStart, boardX(S.board)); G.eyeS = G.eyeCmd = DIM.eyeBackS; G.eyeX = boardX(S.board); G.gap = -S.ballStart - DIM.eyeBackS; }
   G.eyeYaw = 0; G.prev = { x: G.p.x, y: G.p.y }; G.phase = "ready"; G.t = 0; G.tPush = null; G.stillT = 0; G.gut = null; G.entry = null; G.physT = 0;
-  G.err = { ball: gauss(G.rng) }; awayInit();
+  G.err = { ball: gauss(G.rng) }; TAKE.at = null; awayInit();
   G.log = { id: Date.now().toString(36) + Math.floor(G.rng() * 1e4).toString(36), time: new Date().toISOString(), ball: G.ballNo,
     set: logSet(),
     cols: ["t", "x", "y", "vx", "vy", "stick_deg", "stick_defl", "eye_s", "fine_deg", "locked", "held", "up_deg", "eye_x", "up_err"], series: [], lock: CTL.lock ? [[0, null]] : [],
@@ -782,19 +780,27 @@ function newBall() {
   G.lastSample = -1; $("card").hidden = true;
   W.ball.visible = true; placeBallMesh(G.p.x, G.p.y, 0, true); lockUi();
 }
-function logSet() { return { place: S.place, sensing: S.sensing, worst: S.worst, board: S.board, ballStart: S.ballStart, walk: S.walk, fineRange: S.fineRange,
+function logSet() { return { place: S.place, sensing: S.sensing, worst: S.worst, board: S.board, ballStart: S.ballStart, fineRange: S.fineRange,
   input: PAD.connected ? "controller" : "touch" }; }
 function startPush() { G.phase = "rolling"; G.tPush = G.t; G.log.set = logSet(); }
 function newFrame() { G.ballNo = 1; G.pins1 = 0; G.pins2 = 0; G.frameDone = false; PH.resetAll(); newBall(); updateHud(true); }
 const SENS = { x: [0.4, 0.6, 0.8, 1.0, 1.5, 2.0], all: [[8.0, 6.3, 5.3, 4.6, 4.3, 4.0], [11.3, 8.7, 7.9, 7.0, 6.4, 6.1]], ball: [2.5, 3.8],
-  wx: [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 3, 5], wild: [14.5, 10.5, 13.4, 13.5, 14.5, 6.8, 4.2, 2.8, 0.5, 0.3, 0.3, 0.7], rev: 0.8, hold: 0.4, k: 0.9 };
+  wx: [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 3, 5], wild: [14.5, 10.5, 13.4, 13.5, 14.5, 6.8, 4.2, 2.8, 0.5, 0.3, 0.3, 0.7], rev: 0.8, hold: DIM.holdOut, k: 0.95, same: 0.09 };
+const TAKE = { at: null, z: 0, kind: 0, w: 0 };
 function tableAt(xs, ys, x) { let i = 1; while (i < xs.length - 1 && x > xs[i]) i++; return ys[i - 1] + (ys[i] - ys[i - 1]) * clamp((x - xs[i - 1]) / (xs[i] - xs[i - 1]), 0, 1); }
-function sensAt(d) {
+function sensAt(d, noPlace) {
   if (S.sensing !== "designed") return 0;
   const w = S.worst === "on" ? 1 : 0, x = Math.max(SENS.x[0], SENS.k * (d - SENS.hold)), ball = SENS.ball[w], all = tableAt(SENS.x, SENS.all[w], x);
-  const e = ball * G.err.ball + Math.sqrt(all * all - ball * ball) * gauss(G.rng);
-  if (!w || G.rng() >= tableAt(SENS.wx, SENS.wild, x) / 1000) return e;
-  return G.rng() < SENS.rev ? wrap180(180 + e) : (G.rng() < 0.5 ? -1 : 1) * (30 + 60 * G.rng());
+  const at = noPlace ? null : eyeTo(), here = at ? [at.d * Math.cos(at.deg * Math.PI / 180), at.d * Math.sin(at.deg * Math.PI / 180)] : null;
+  const rho = here && TAKE.at && TAKE.w === w ? Math.exp(-Math.pow(Math.hypot(here[0] - TAKE.at[0], here[1] - TAKE.at[1]) / SENS.same, 2)) : 0;
+  const z = rho * TAKE.z + Math.sqrt(1 - rho * rho) * gauss(G.rng), e = ball * G.err.ball + Math.sqrt(all * all - ball * ball) * z;
+  let kind = 0;
+  if (w) {
+    if (rho > 0 && G.rng() < rho) kind = TAKE.kind;
+    else if (G.rng() < tableAt(SENS.wx, SENS.wild, x) / 1000) kind = G.rng() < SENS.rev ? 1 : (G.rng() < 0.5 ? -1 : 1) * (30 + 60 * G.rng());
+  }
+  if (here) { TAKE.at = here; TAKE.z = z; TAKE.kind = kind; TAKE.w = w; }
+  return kind === 0 ? e : kind === 1 ? wrap180(180 + e) : kind;
 }
 function plantTick() {
   const DT = PL.DT, p = G.p, s = ballS(p); G.t += DT;
@@ -1028,7 +1034,6 @@ function loop(ts) {
   if (isFree()) eyeTickFree(dt); else eyeTick(dt);
   W.eyeS = G.eyeS; W.eyeX = G.eyeX; W.eye = isFree() ? { s: G.eyeS, x: G.eyeX, yaw: G.eyeYaw, d: eyeTo().d } : null;
   W.nearRing.position.set(G.eyeX, 0.004, -G.eyeS);
-  W.fixed = S.walk === "walk" && G.start ? G.start : null;
   if (G.phase === "ready" || G.phase === "rolling" || G.phase === "gutter") { const bw = ballWorld(); W.frameBall = { s: Math.min(bw.s, DIM.headS), x: bw.x }; }
   setCamera();
   if (!NODRAW) W.renderer.render(W.scene, W.camera); updateHud(false); drawCourse();
@@ -1065,7 +1070,10 @@ function init() {
       ring: { visible: W.nearRing.visible, x: W.nearRing.position.x, s: -W.nearRing.position.z }, upErr: AWAY.err,
       vy: p ? p.vy : null, vx: p ? p.vx : null, mesh: W.ball.position.toArray().map(v => +v.toFixed(3)), meshVis: W.ball.visible }; },
     settings(o) { if (o) { Object.assign(S, o); saveSettings(); } return Object.assign({}, S); },
-    sens(d, n, same) { const keep = G.err.ball, out = []; for (let i = 0; i < n; i++) { if (!same) G.err.ball = gauss(G.rng); out.push(sensAt(d)); } G.err.ball = keep; return out; },
+    sens(d, n, same) { const keep = G.err.ball, out = []; for (let i = 0; i < n; i++) { if (!same) G.err.ball = gauss(G.rng); out.push(sensAt(d, true)); } G.err.ball = keep; return out; },
+    takes(d, moves, n) { const kb = G.err.ball, kp = [G.p.x, G.p.y], kt = Object.assign({}, TAKE), out = [], put = (s) => { G.p.x = PL.APPROACH + G.eyeS + s; G.p.y = G.eyeX; };
+      for (let i = 0; i < n; i++) { G.err.ball = gauss(G.rng); TAKE.at = null; let s = d; put(s); const row = [sensAt(s)]; for (const m of moves) { s += m; put(s); row.push(sensAt(s)); } out.push(row); }
+      G.err.ball = kb; G.p.x = kp[0]; G.p.y = kp[1]; Object.assign(TAKE, kt); return out; },
     log: () => allShots(),
     timeScale(v) { if (v > 0) TS = v; return TS; },
     pause(v) { PAUSED = !!v; return PAUSED; },
